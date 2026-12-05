@@ -160,4 +160,23 @@ describe('PropCheck MTD Reconciliation & UK Tax Engine', () => {
     expect(report.ownerSummaries[0].ukPropertyGrossQtd).toBe(4680); // 60% of 7800
     expect(report.ownerSummaries[1].ukPropertyGrossQtd).toBe(3120); // 40% of 7800
   });
+
+  it('reconciles all 10 London practice portfolios cleanly across RED, AMBER, GREEN and all 4 MTD cohorts', () => {
+    expect(LONDON_PORTFOLIOS.length).toBe(10);
+    const reports = LONDON_PORTFOLIOS.map((p) => reconcilePortfolio(p));
+
+    const greens = reports.filter((r) => r.trafficLight === 'GREEN').length;
+    const ambers = reports.filter((r) => r.trafficLight === 'AMBER').length;
+    const reds = reports.filter((r) => r.trafficLight === 'RED').length;
+    expect(greens).toBe(4);
+    expect(ambers).toBe(2);
+    expect(reds).toBe(4);
+
+    // Every single cohort represented (Phase 1, Phase 2, Phase 3, and Below Threshold via 80/20 Form 17!)
+    const cohorts = new Set(reports.flatMap((r) => r.ownerSummaries.map((o) => o.mtdCohort)));
+    expect(cohorts.has('PHASE_1_APR_2026')).toBe(true);
+    expect(cohorts.has('PHASE_2_APR_2027')).toBe(true);
+    expect(cohorts.has('PHASE_3_APR_2028')).toBe(true);
+    expect(cohorts.has('BELOW_THRESHOLD')).toBe(true);
+  });
 });
