@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { LONDON_PORTFOLIOS } from './data/londonFixtures';
 import { formatGBP, reconcilePortfolio } from './engine/reconciler';
 import type {
@@ -14,8 +14,22 @@ import { ExceptionsPanel } from './components/ExceptionsPanel';
 import { HmrcForm17Panel } from './components/HmrcForm17Panel';
 import { ExportsAndChasePanel } from './components/ExportsAndChasePanel';
 import { CsvUploadModal } from './components/CsvUploadModal';
+import {
+  IconAlertOctagon,
+  IconAlertTriangle,
+  IconArrowRight,
+  IconBuilding,
+  IconCheckCircle,
+  IconUndo,
+  IconUpload,
+} from './components/Icons';
 
 type WorkspaceTab = 'reconciliation' | 'exceptions' | 'hmrc' | 'exports';
+
+interface ToastState {
+  message: string;
+  undo?: () => void;
+}
 
 export default function App() {
   const [portfolios, setPortfolios] = useState<ClientPortfolio[]>(LONDON_PORTFOLIOS);
@@ -27,8 +41,15 @@ export default function App() {
     Record<string, ResolutionMap>
   >({});
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
-  // Recompute deterministic reconciliation reports for every client whenever resolutions change
+  const showToast = (message: string, undo?: () => void) => {
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    setToast({ message, undo });
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 4500);
+  };
+
   const reportsById = useMemo(() => {
     const map: Record<string, ReconciliationReport> = {};
     for (const p of portfolios) {
@@ -37,12 +58,14 @@ export default function App() {
     return map;
   }, [portfolios, resolutionsByClient]);
 
-  // Practice-wide KPIs
   const practiceStats = useMemo(() => {
     const allReports = Object.values(reportsById);
+    const readyCount = allReports.filter((r) => r.trafficLight === 'GREEN').length;
+    const totalClients = allReports.length;
     return {
-      readyCount: allReports.filter((r) => r.trafficLight === 'GREEN').length,
-      totalClients: allReports.length,
+      readyCount,
+      totalClients,
+      readyPct: totalClients > 0 ? Math.round((readyCount / totalClients) * 100) : 0,
       totalGross: allReports.reduce((s, r) => s + r.totalGrossRent, 0),
       totalVariance: allReports.reduce((s, r) => s + r.totalUnexplainedVariance, 0),
       openExceptions: allReports.reduce(
@@ -58,11 +81,41 @@ export default function App() {
   const activeReport = reportsById[activeClient.id];
   const activeResolutions = resolutionsByClient[activeClient.id] ?? {};
 
+  // Keyboard shortcuts for fast practitioner triage (1-4 tabs, ↑/↓ clients, Esc close modal)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (e.key === 'Escape' && uploadOpen) {
+        setUploadOpen(false);
+        return;
+      }
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || uploadOpen) return;
+
+      if (e.key === '1') setActiveTab('reconciliation');
+      else if (e.key === '2') setActiveTab('exceptions');
+      else if (e.key === '3') setActiveTab('hmrc');
+      else if (e.key === '4') setActiveTab('exports');
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const idx = portfolios.findIndex((p) => p.id === activeClient.id);
+        if (idx === -1) return;
+        const nextIdx =
+          e.key === 'ArrowDown'
+            ? (idx + 1) % portfolios.length
+            : (idx - 1 + portfolios.length) % portfolios.length;
+        setSelectedId(portfolios[nextIdx].id);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeClient.id, portfolios, uploadOpen]);
+
   const handleResolve = (exceptionId: string, option: ResolutionOption) => {
+    const clientId = activeClient.id;
     setResolutionsByClient((prev) => ({
       ...prev,
-      [activeClient.id]: {
-        ...(prev[activeClient.id] ?? {}),
+      [clientId]: {
+        ...(prev[clientId] ?? {}),
         [exceptionId]: {
           optionId: option.id,
           label: option.label,
@@ -70,14 +123,16 @@ export default function App() {
         },
       },
     }));
+    showToast(`Applied: ${option.label}`, () => handleUndo(exceptionId, clientId));
   };
 
-  const handleUndo = (exceptionId: string) => {
+  const handleUndo = (exceptionId: string, targetClientId = activeClient.id) => {
     setResolutionsByClient((prev) => {
-      const next = { ...(prev[activeClient.id] ?? {}) };
+      const next = { ...(prev[targetClientId] ?? {}) };
       delete next[exceptionId];
-      return { ...prev, [activeClient.id]: next };
+      return { ...prev, [targetClientId]: next };
     });
+    showToast('Reviewer decision reverted');
   };
 
   const handleAddUploadedPortfolio = (newPortfolio: ClientPortfolio) => {
@@ -85,6 +140,7 @@ export default function App() {
     setSelectedId(newPortfolio.id);
     setFilter('ALL');
     setActiveTab('reconciliation');
+    showToast(`Reconciled ${newPortfolio.statements.length} uploaded statements for ${newPortfolio.displayName}`);
   };
 
   const openForActive =
@@ -92,10 +148,17 @@ export default function App() {
 
   const activeStatusBadge =
     activeReport.trafficLight === 'GREEN'
-      ? { cls: 'badge-green', label: 'Ready for HMRC MTD Submission' }
+      ? { cls: 'badge-green', label: 'Ready for HMRC MTD' }
       : activeReport.trafficLight === 'AMBER'
-        ? { cls: 'badge-amber', label: `${openForActive} Tax Query Pending Sign-Off` }
-        : { cls: 'badge-red', label: `${openForActive} Variance / Blocker Open` };
+        ? { cls: 'badge-amber', label: `${openForActive} Tax Query Open` }
+        : { cls: 'badge-red', label: `${openForActive} Action Required` };
+
+  const guidanceClass =
+    activeReport.trafficLight === 'GREEN'
+      ? 'is-green'
+      : activeReport.trafficLight === 'AMBER'
+        ? 'is-amber'
+        : 'is-red';
 
   return (
     <div>
@@ -108,19 +171,17 @@ export default function App() {
           <div>
             <div className="brand-title">
               PropCheck MTD
-              <span className="badge badge-green" style={{ fontSize: 10 }}>
-                London Practice MVP
-              </span>
+              <span className="brand-tag">London Practice</span>
             </div>
             <span className="brand-sub">
-              Letting-Agent Statement Reconciliation &amp; MTD ITSA Tax Triage
+              Letting-Agent PDF Reconciliation &amp; UK Property Tax Triage
             </span>
           </div>
         </div>
 
         <div className="topbar-meta">
           <div className="quarter-chip mono">
-            <span>Q1 2027/28 (£30k Mandate Live)</span>
+            <span>Q1 2027/28 (£30k Mandate)</span>
             <strong>Due 7 Aug 2027</strong>
           </div>
           <button
@@ -129,53 +190,68 @@ export default function App() {
             className="btn btn-dark-outline btn-sm"
             onClick={() => setUploadOpen(true)}
           >
+            <IconUpload size={14} />
             Upload PDFs / CSVs
           </button>
         </div>
       </header>
 
-      {/* Practice-Wide KPI Strip */}
-      <section className="kpi-strip" aria-label="Practice Q1 MTD Summary Metrics">
-        <div className="kpi-card">
-          <div className="kpi-label">Portfolios Ready to File</div>
-          <div className="kpi-value mono">
-            {practiceStats.readyCount} / {practiceStats.totalClients}
+      {/* Unified Practice Command Strip */}
+      <section className="command-strip" aria-label="Practice Q1 MTD Readiness">
+        <div className="command-bar">
+          <div className="readiness-block">
+            <div className="readiness-top">
+              <span className="kpi-label">Q1 Practice Filing Readiness</span>
+              <span className="mono" style={{ fontSize: 13, fontWeight: 700 }}>
+                {practiceStats.readyCount}/{practiceStats.totalClients} Ready ({practiceStats.readyPct}%)
+              </span>
+            </div>
+            <div className="progress-track">
+              <div
+                className="progress-fill"
+                style={{ width: `${practiceStats.readyPct}%` }}
+              />
+            </div>
+            <div className="kpi-sub">Sign off open flags below to unlock 1-click Xero &amp; HMRC export</div>
           </div>
-          <div className="kpi-sub">Resolve flags below to turn Green</div>
-        </div>
-        <div className="kpi-card">
-          <div className="kpi-label">Q1 Gross Rent Processed</div>
-          <div className="kpi-value mono">{formatGBP(practiceStats.totalGross)}</div>
-          <div className="kpi-sub">Grossed up from agent remittances</div>
-        </div>
-        <div className="kpi-card">
-          <div className="kpi-label">Unexplained Bank Variance</div>
-          <div
-            className={`kpi-value mono ${
-              practiceStats.totalVariance > 0 ? 'text-red' : 'text-green'
-            }`}
-          >
-            {formatGBP(practiceStats.totalVariance)}
+
+          <div className="metric-cell">
+            <div className="kpi-label">Q1 Gross Rent</div>
+            <div className="kpi-value mono">{formatGBP(practiceStats.totalGross)}</div>
+            <div className="kpi-sub">Grossed up from agent PDFs</div>
           </div>
-          <div className="kpi-sub">Across all London letting agents</div>
-        </div>
-        <div className="kpi-card">
-          <div className="kpi-label">Open Audit Exceptions</div>
-          <div
-            className={`kpi-value mono ${
-              practiceStats.openExceptions > 0 ? 'text-amber' : 'text-green'
-            }`}
-          >
-            {practiceStats.openExceptions}
+
+          <div className="metric-cell">
+            <div className="kpi-label">Bank Variance</div>
+            <div
+              className={`kpi-value mono ${
+                practiceStats.totalVariance > 0 ? 'text-red' : 'text-green'
+              }`}
+            >
+              {formatGBP(practiceStats.totalVariance)}
+            </div>
+            <div className="kpi-sub">Unexplained remittance deltas</div>
           </div>
-          <div className="kpi-sub">Capital traps, duplicates &amp; missing PDFs</div>
-        </div>
-        <div className="kpi-card">
-          <div className="kpi-label">Est. Bookkeeper Time Saved</div>
-          <div className="kpi-value mono text-green">
-            {practiceStats.hoursSaved.toFixed(1)} hrs
+
+          <div className="metric-cell">
+            <div className="kpi-label">Open Audit Flags</div>
+            <div
+              className={`kpi-value mono ${
+                practiceStats.openExceptions > 0 ? 'text-amber' : 'text-green'
+              }`}
+            >
+              {practiceStats.openExceptions}
+            </div>
+            <div className="kpi-sub">Capital traps &amp; missing PDFs</div>
           </div>
-          <div className="kpi-sub">Q1 prep vs manual PDF keying</div>
+
+          <div className="metric-cell">
+            <div className="kpi-label">Est. Staff Saved</div>
+            <div className="kpi-value mono text-green">
+              {practiceStats.hoursSaved.toFixed(1)} hrs
+            </div>
+            <div className="kpi-sub">vs manual statement keying</div>
+          </div>
         </div>
       </section>
 
@@ -209,7 +285,10 @@ export default function App() {
                   </span>
                 </p>
               </div>
-              <span className={`badge ${activeStatusBadge.cls}`} style={{ padding: '5px 12px', fontSize: 12 }}>
+              <span
+                className={`badge ${activeStatusBadge.cls}`}
+                style={{ padding: '5px 12px', fontSize: 12 }}
+              >
                 <span className="badge-dot" />
                 {activeStatusBadge.label}
               </span>
@@ -218,6 +297,7 @@ export default function App() {
             <div className="property-pills">
               {activeClient.properties.map((prop) => (
                 <span key={prop.id} className="property-pill">
+                  <IconBuilding size={13} />
                   <strong>{prop.postcode}</strong> ({prop.borough}) · {prop.lettingAgent} ·{' '}
                   <span className="mono">
                     {prop.ownership.map((o) => `${o.sharePct}%`).join('/')}
@@ -225,6 +305,59 @@ export default function App() {
                   </span>
                 </span>
               ))}
+            </div>
+
+            {/* Guided Next-Step Banner */}
+            <div className={`guidance-banner ${guidanceClass}`}>
+              <div className="guidance-left">
+                {activeReport.trafficLight === 'GREEN' ? (
+                  <IconCheckCircle size={17} />
+                ) : activeReport.trafficLight === 'RED' ? (
+                  <IconAlertOctagon size={17} />
+                ) : (
+                  <IconAlertTriangle size={17} />
+                )}
+                <div>
+                  {activeReport.trafficLight === 'GREEN' ? (
+                    <>
+                      <strong>Verified &amp; Ready to File:</strong> All statements reconciled to
+                      £0.00 variance and SA105 boxes are locked for Xero &amp; HMRC MTD export.
+                    </>
+                  ) : (
+                    <>
+                      <strong>
+                        {openForActive} {openForActive === 1 ? 'item' : 'items'} blocking Q1 sign-off:
+                      </strong>{' '}
+                      {activeReport.exceptions
+                        .filter((e) => !e.resolved)
+                        .slice(0, 2)
+                        .map((e) => e.title)
+                        .join(' · ')}
+                      {openForActive > 2 ? ` (+${openForActive - 2} more)` : ''}
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {activeReport.trafficLight === 'GREEN' ? (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => setActiveTab('exports')}
+                >
+                  Open Xero &amp; HMRC Exports
+                  <IconArrowRight size={13} />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setActiveTab('exceptions')}
+                >
+                  Review Exceptions
+                  <IconArrowRight size={13} />
+                </button>
+              )}
             </div>
 
             <div className="workspace-summary-bar">
@@ -266,7 +399,8 @@ export default function App() {
               className={`tab-btn ${activeTab === 'reconciliation' ? 'active' : ''}`}
               onClick={() => setActiveTab('reconciliation')}
             >
-              1. Statement-to-Bank Reconciliation
+              <span className="kbd">1</span>
+              Statement-to-Bank Proof
               <span className="tab-count">{activeReport.statementMatches.length}</span>
             </button>
 
@@ -278,7 +412,8 @@ export default function App() {
               className={`tab-btn ${activeTab === 'exceptions' ? 'active' : ''}`}
               onClick={() => setActiveTab('exceptions')}
             >
-              2. Tax Exceptions &amp; Triage
+              <span className="kbd">2</span>
+              Tax Exceptions
               <span className={`tab-count ${openForActive > 0 ? 'alert' : ''}`}>
                 {openForActive} open
               </span>
@@ -292,8 +427,9 @@ export default function App() {
               className={`tab-btn ${activeTab === 'hmrc' ? 'active' : ''}`}
               onClick={() => setActiveTab('hmrc')}
             >
-              3. Form 17 &amp; HMRC MTD Boxes
-              <span className="tab-count">{activeReport.ownerSummaries.length} owners</span>
+              <span className="kbd">3</span>
+              Form 17 &amp; HMRC Boxes
+              <span className="tab-count">{activeReport.ownerSummaries.length}</span>
             </button>
 
             <button
@@ -304,13 +440,15 @@ export default function App() {
               className={`tab-btn ${activeTab === 'exports' ? 'active' : ''}`}
               onClick={() => setActiveTab('exports')}
             >
-              4. Xero Export &amp; Client Chase
+              <span className="kbd">4</span>
+              Xero Export &amp; Chase
             </button>
           </nav>
 
           <div className="tab-body">
             {activeTab === 'reconciliation' && (
               <ReconciliationTable
+                key={activeClient.id}
                 client={activeClient}
                 report={activeReport}
                 onJumpToExceptions={() => setActiveTab('exceptions')}
@@ -322,16 +460,25 @@ export default function App() {
                 report={activeReport}
                 resolutions={activeResolutions}
                 onResolve={handleResolve}
-                onUndo={handleUndo}
+                onUndo={(excId) => handleUndo(excId)}
+                onJumpToExports={() => setActiveTab('exports')}
               />
             )}
 
             {activeTab === 'hmrc' && (
-              <HmrcForm17Panel client={activeClient} report={activeReport} />
+              <HmrcForm17Panel
+                client={activeClient}
+                report={activeReport}
+                onNotify={(msg) => showToast(msg)}
+              />
             )}
 
             {activeTab === 'exports' && (
-              <ExportsAndChasePanel client={activeClient} report={activeReport} />
+              <ExportsAndChasePanel
+                client={activeClient}
+                report={activeReport}
+                onNotify={(msg) => showToast(msg)}
+              />
             )}
           </div>
         </section>
@@ -342,6 +489,26 @@ export default function App() {
           onClose={() => setUploadOpen(false)}
           onCreatePortfolio={handleAddUploadedPortfolio}
         />
+      )}
+
+      {toast && (
+        <div className="toast" role="status" aria-live="polite">
+          <IconCheckCircle size={16} style={{ color: '#8fe8c7', flexShrink: 0 }} />
+          <span style={{ flex: 1 }}>{toast.message}</span>
+          {toast.undo && (
+            <button
+              type="button"
+              className="btn btn-dark-outline btn-sm"
+              onClick={() => {
+                toast.undo?.();
+                setToast(null);
+              }}
+            >
+              <IconUndo size={12} />
+              Undo
+            </button>
+          )}
+        </div>
       )}
     </div>
   );

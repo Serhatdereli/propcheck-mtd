@@ -1,5 +1,6 @@
 import type { ClientPortfolio, ReconciliationReport, TrafficLight } from '../types/mtd';
 import { formatGBP } from '../engine/reconciler';
+import { IconSearch, IconUpload } from './Icons';
 
 interface PortfolioSidebarProps {
   portfolios: ClientPortfolio[];
@@ -54,18 +55,24 @@ export function PortfolioSidebar({
             className="btn btn-primary btn-sm"
             onClick={onOpenUpload}
           >
-            + Upload PDF/CSV
+            <IconUpload size={13} />
+            Upload PDF/CSV
           </button>
         </div>
 
-        <input
-          id="input-client-search"
-          type="search"
-          className="search-input"
-          placeholder="Search client, borough, agent…"
-          value={searchQuery}
-          onChange={(e) => onSearchChange(e.target.value)}
-        />
+        <div className="search-wrap">
+          <span className="search-icon">
+            <IconSearch size={14} />
+          </span>
+          <input
+            id="input-client-search"
+            type="search"
+            className="search-input"
+            placeholder="Filter client, borough, agent…"
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+          />
+        </div>
 
         <div className="filter-row" role="group" aria-label="Filter by status">
           {(['ALL', 'RED', 'AMBER', 'GREEN'] as const).map((status) => {
@@ -98,7 +105,7 @@ export function PortfolioSidebar({
 
       <div className="client-list">
         {filtered.length === 0 ? (
-          <div style={{ padding: '20px 16px', color: 'var(--text-muted)', fontSize: 13 }}>
+          <div style={{ padding: '24px 16px', color: 'var(--text-muted)', fontSize: 13 }}>
             No landlord portfolios match this filter.
           </div>
         ) : (
@@ -113,10 +120,15 @@ export function PortfolioSidebar({
                   : 'badge-red';
             const badgeLabel =
               rep.trafficLight === 'GREEN'
-                ? 'Ready to File'
+                ? 'Ready'
                 : rep.trafficLight === 'AMBER'
-                  ? `${openCount} Tax ${openCount === 1 ? 'Query' : 'Queries'}`
-                  : `${openCount} Action Req.`;
+                  ? `${openCount} ${openCount === 1 ? 'Query' : 'Queries'}`
+                  : `${openCount} Action`;
+
+            const matchPct =
+              rep.totalExpectedStatements > 0
+                ? Math.round((rep.pennyReconciledStatements / rep.totalExpectedStatements) * 100)
+                : 0;
 
             return (
               <button
@@ -131,7 +143,8 @@ export function PortfolioSidebar({
                     <div className="client-name">{client.displayName}</div>
                     <div className="client-ref mono">
                       {client.practiceRef} · {client.properties.length}{' '}
-                      {client.properties.length === 1 ? 'property' : 'properties'}
+                      {client.properties.length === 1 ? 'flat' : 'flats'} ·{' '}
+                      {client.owners.length === 1 ? 'Sole' : 'Joint'}
                     </div>
                   </div>
                   <span className={`badge ${badgeClass}`}>
@@ -142,16 +155,26 @@ export function PortfolioSidebar({
 
                 <div className="client-meta">
                   <span>
-                    {rep.pennyReconciledStatements}/{rep.totalExpectedStatements} stmts matched
+                    {rep.pennyReconciledStatements}/{rep.totalExpectedStatements} matched ({matchPct}%)
                   </span>
-                  <span className="mono" style={{ fontWeight: 600 }}>
-                    {formatGBP(rep.totalGrossRent)} gross
+                  <span className="mono" style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
+                    {formatGBP(rep.totalGrossRent)}
                   </span>
                 </div>
               </button>
             );
           })
         )}
+      </div>
+
+      <div className="sidebar-footer">
+        <span>Navigate clients</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+          <span className="kbd">↑</span>
+          <span className="kbd">↓</span>
+          <span style={{ marginLeft: 4 }}>Tabs</span>
+          <span className="kbd">1</span>–<span className="kbd">4</span>
+        </span>
       </div>
     </aside>
   );

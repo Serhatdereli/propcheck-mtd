@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState, type DragEvent } from 'react';
 import type { ClientPortfolio } from '../types/mtd';
 import { buildPortfolioFromUploadedCsv, formatGBP } from '../engine/reconciler';
 import {
@@ -9,6 +9,13 @@ import {
   type ParsedPdfStatement,
 } from '../engine/pdfParser';
 import { SAMPLE_AGENT_CSV, SAMPLE_BANK_CSV } from '../data/londonFixtures';
+import {
+  IconArrowRight,
+  IconCheckCircle,
+  IconChevronDown,
+  IconFileText,
+  IconUpload,
+} from './Icons';
 
 interface CsvUploadModalProps {
   onClose: () => void;
@@ -26,12 +33,12 @@ export function CsvUploadModal({ onClose, onCreatePortfolio }: CsvUploadModalPro
   const [clientName, setClientName] = useState('London Multi-Agent Portfolio');
   const [ownerSplitPctA, setOwnerSplitPctA] = useState(70);
 
-  // PDF Ingestion state
   const [parsedPdfs, setParsedPdfs] = useState<ParsedPdfStatement[]>([]);
+  const [expandedPdfIdx, setExpandedPdfIdx] = useState<number | null>(null);
   const [pdfBankCsv, setPdfBankCsv] = useState('');
   const [isParsing, setIsParsing] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
 
-  // CSV Sandbox state
   const [agentCsv, setAgentCsv] = useState(SAMPLE_AGENT_CSV);
   const [bankCsv, setBankCsv] = useState(SAMPLE_BANK_CSV);
   const [error, setError] = useState<string | null>(null);
@@ -48,13 +55,20 @@ export function CsvUploadModal({ onClose, onCreatePortfolio }: CsvUploadModalPro
     reader.readAsText(file);
   };
 
-  const handlePdfFiles = async (fileList: FileList | null) => {
+  const handlePdfFiles = async (fileList: FileList | File[] | null) => {
     if (!fileList || fileList.length === 0) return;
+    const files = Array.from(fileList).filter((f) =>
+      f.name.toLowerCase().endsWith('.pdf') || f.type === 'application/pdf'
+    );
+    if (files.length === 0) {
+      setError('Please drop or select .pdf letting-agent statement files.');
+      return;
+    }
     setError(null);
     setIsParsing(true);
     try {
       const results: ParsedPdfStatement[] = [];
-      for (const file of Array.from(fileList)) {
+      for (const file of files) {
         const parsed = await parseLettingAgentPdfFile(file);
         results.push(parsed);
       }
@@ -66,6 +80,12 @@ export function CsvUploadModal({ onClose, onCreatePortfolio }: CsvUploadModalPro
     } finally {
       setIsParsing(false);
     }
+  };
+
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    void handlePdfFiles(e.dataTransfer.files);
   };
 
   const handleLoadSamplePdfs = async () => {
@@ -97,7 +117,7 @@ export function CsvUploadModal({ onClose, onCreatePortfolio }: CsvUploadModalPro
   const handleRunPdfReconcile = () => {
     setError(null);
     if (parsedPdfs.length === 0) {
-      setError('Upload at least one letting-agent PDF (or load the 3 sample London PDFs).');
+      setError('Upload at least one letting-agent PDF (or click "Load 3 Sample London PDFs").');
       return;
     }
     const portfolio = buildPortfolioFromParsedPdfs(
@@ -136,8 +156,9 @@ export function CsvUploadModal({ onClose, onCreatePortfolio }: CsvUploadModalPro
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-upload-title"
+      onClick={onClose}
     >
-      <div className="modal-sheet">
+      <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
         <div
           style={{
             display: 'flex',
@@ -152,16 +173,15 @@ export function CsvUploadModal({ onClose, onCreatePortfolio }: CsvUploadModalPro
               Ingest Letting-Agent PDFs &amp; Bank Statements
             </h2>
             <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--text-secondary)' }}>
-              Client-side binary PDF extraction (<span className="mono">pdfjs-dist</span>) supporting
-              Dexters, Foxtons, Chestertons, Savills, Winkworth, KFH &amp; Alto/Reapit layouts.
+              Runs locally in your browser via <span className="mono">pdfjs-dist</span> — supports
+              Dexters, Foxtons, Chestertons, Savills, Winkworth, KFH &amp; Alto/Reapit.
             </p>
           </div>
           <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>
-            Close
+            Esc · Close
           </button>
         </div>
 
-        {/* Mode Switch */}
         <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
           <button
             id="btn-mode-pdf"
@@ -169,7 +189,8 @@ export function CsvUploadModal({ onClose, onCreatePortfolio }: CsvUploadModalPro
             className={`btn btn-sm ${mode === 'pdf' ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => setMode('pdf')}
           >
-            1. Upload Letting-Agent PDFs (Recommended)
+            <IconFileText size={14} />
+            1. Upload Letting-Agent PDFs
           </button>
           <button
             id="btn-mode-csv"
@@ -181,7 +202,6 @@ export function CsvUploadModal({ onClose, onCreatePortfolio }: CsvUploadModalPro
           </button>
         </div>
 
-        {/* Shared Client Settings */}
         <div className="form-grid-2" style={{ marginBottom: 14 }}>
           <div>
             <label className="field-label" htmlFor="upload-client-name">
@@ -220,29 +240,45 @@ export function CsvUploadModal({ onClose, onCreatePortfolio }: CsvUploadModalPro
         {mode === 'pdf' ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div
-              style={{
-                border: '1.5px dashed var(--border-strong)',
-                borderRadius: 'var(--radius-md)',
-                padding: 18,
-                background: 'var(--bg-surface-subtle)',
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 12,
+              className={`dropzone ${isDragging ? 'dragging' : ''}`}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDragging(true);
               }}
+              onDragLeave={() => setIsDragging(false)}
+              onDrop={handleDrop}
             >
-              <div>
-                <div style={{ fontWeight: 600, fontSize: 13 }}>
-                  Select one or more UK Letting-Agent PDF statements
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div
+                  style={{
+                    width: 38,
+                    height: 38,
+                    borderRadius: 9,
+                    background: 'var(--brand-forest-tint)',
+                    color: 'var(--brand-forest)',
+                    display: 'grid',
+                    placeItems: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  <IconUpload size={18} />
                 </div>
-                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-                  Parsed locally in your browser — zero client PII leaves the machine during testing.
+                <div>
+                  <div style={{ fontWeight: 600, fontSize: 13.5 }}>
+                    {isDragging
+                      ? 'Drop letting-agent PDFs to extract now…'
+                      : 'Drag & drop UK Letting-Agent PDFs here'}
+                  </div>
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
+                    Zero server upload during pilot evaluation — click any parsed PDF below to
+                    inspect raw extracted lines.
+                  </div>
                 </div>
               </div>
+
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
                 <label className="btn btn-secondary btn-sm" style={{ cursor: 'pointer' }}>
-                  Choose .PDF Files
+                  Browse .PDFs
                   <input
                     id="input-pdf-files"
                     type="file"
@@ -271,7 +307,10 @@ export function CsvUploadModal({ onClose, onCreatePortfolio }: CsvUploadModalPro
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
-                    onClick={() => setParsedPdfs([])}
+                    onClick={() => {
+                      setParsedPdfs([]);
+                      setExpandedPdfIdx(null);
+                    }}
                   >
                     Clear PDFs
                   </button>
@@ -280,6 +319,7 @@ export function CsvUploadModal({ onClose, onCreatePortfolio }: CsvUploadModalPro
                   <table className="data-table">
                     <thead>
                       <tr>
+                        <th style={{ width: 26 }} />
                         <th>File &amp; Layout</th>
                         <th>Property &amp; Month</th>
                         <th className="num">Gross</th>
@@ -287,46 +327,74 @@ export function CsvUploadModal({ onClose, onCreatePortfolio }: CsvUploadModalPro
                         <th className="num">Deduct.</th>
                         <th className="num">Float</th>
                         <th className="num">Net</th>
-                        <th>Math Proof</th>
+                        <th>Proof</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {parsedPdfs.map((p, idx) => (
-                        <tr key={`${p.fileName}-${idx}`}>
-                          <td>
-                            <div className="mono" style={{ fontSize: 11.5, fontWeight: 600 }}>
-                              {p.fileName}
-                            </div>
-                            <span className="badge badge-blue" style={{ marginTop: 3 }}>
-                              {p.detectedLayout} ({p.confidencePct}%)
-                            </span>
-                          </td>
-                          <td>
-                            <div style={{ fontSize: 12 }}>{p.propertyAddress}</div>
-                            <div className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                              {p.month} · {p.borough}
-                            </div>
-                          </td>
-                          <td className="num">{formatGBP(p.grossRent)}</td>
-                          <td className="num">{formatGBP(p.managementFee + p.vatOnFee)}</td>
-                          <td className="num">
-                            {formatGBP(p.deductions.reduce((s, d) => s + d.amount, 0))}
-                          </td>
-                          <td className="num">
-                            {p.floatDelta === 0 ? '—' : formatGBP(p.floatDelta)}
-                          </td>
-                          <td className="num" style={{ fontWeight: 700 }}>
-                            {formatGBP(p.statedNetPayout)}
-                          </td>
-                          <td>
-                            {p.internalMathConsistent ? (
-                              <span className="badge badge-green">Verified £0.00</span>
-                            ) : (
-                              <span className="badge badge-red">Check Total</span>
+                      {parsedPdfs.map((p, idx) => {
+                        const isOpen = expandedPdfIdx === idx;
+                        return (
+                          <Fragment key={`${p.fileName}-${idx}`}>
+                            <tr
+                              className="clickable-row"
+                              onClick={() => setExpandedPdfIdx(isOpen ? null : idx)}
+                            >
+                              <td style={{ paddingRight: 0 }}>
+                                <span className={`chevron-icon ${isOpen ? 'open' : ''}`}>
+                                  <IconChevronDown size={14} />
+                                </span>
+                              </td>
+                              <td>
+                                <div className="mono" style={{ fontSize: 11.5, fontWeight: 600 }}>
+                                  {p.fileName}
+                                </div>
+                                <span className="badge badge-blue" style={{ marginTop: 3 }}>
+                                  {p.detectedLayout} ({p.confidencePct}%)
+                                </span>
+                              </td>
+                              <td>
+                                <div style={{ fontSize: 12 }}>{p.propertyAddress}</div>
+                                <div className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                                  {p.month} · {p.borough}
+                                </div>
+                              </td>
+                              <td className="num">{formatGBP(p.grossRent)}</td>
+                              <td className="num">{formatGBP(p.managementFee + p.vatOnFee)}</td>
+                              <td className="num">
+                                {formatGBP(p.deductions.reduce((s, d) => s + d.amount, 0))}
+                              </td>
+                              <td className="num">
+                                {p.floatDelta === 0 ? '—' : formatGBP(p.floatDelta)}
+                              </td>
+                              <td className="num" style={{ fontWeight: 700 }}>
+                                {formatGBP(p.statedNetPayout)}
+                              </td>
+                              <td>
+                                {p.internalMathConsistent ? (
+                                  <span className="badge badge-green">
+                                    <IconCheckCircle size={11} />
+                                    £0.00
+                                  </span>
+                                ) : (
+                                  <span className="badge badge-red">Check Total</span>
+                                )}
+                              </td>
+                            </tr>
+                            {isOpen && (
+                              <tr className="proof-row">
+                                <td colSpan={9}>
+                                  <div style={{ fontSize: 11.5, fontWeight: 600, marginBottom: 6 }}>
+                                    Raw Extracted Text Lines from {p.fileName} ({p.rawLines.length} lines):
+                                  </div>
+                                  <pre className="code-box" style={{ maxHeight: 160, fontSize: 11 }}>
+                                    {p.rawLines.join('\n')}
+                                  </pre>
+                                </td>
+                              </tr>
                             )}
-                          </td>
-                        </tr>
-                      ))}
+                          </Fragment>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -343,7 +411,7 @@ export function CsvUploadModal({ onClose, onCreatePortfolio }: CsvUploadModalPro
                 }}
               >
                 <label className="field-label" style={{ margin: 0 }} htmlFor="pdf-bank-csv-input">
-                  Matching Bank Feed CSV (optional — auto-loaded with sample PDFs)
+                  Matching Bank Feed CSV (auto-loaded with sample PDFs)
                 </label>
                 <input
                   type="file"
@@ -445,9 +513,8 @@ export function CsvUploadModal({ onClose, onCreatePortfolio }: CsvUploadModalPro
             className="btn btn-primary"
             onClick={mode === 'pdf' ? handleRunPdfReconcile : handleRunCsvReconcile}
           >
-            {mode === 'pdf'
-              ? 'Reconcile Parsed PDFs →'
-              : 'Run Reconciliation Engine →'}
+            {mode === 'pdf' ? 'Reconcile Parsed PDFs' : 'Run Reconciliation Engine'}
+            <IconArrowRight size={14} />
           </button>
         </div>
       </div>
