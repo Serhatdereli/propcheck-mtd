@@ -3,6 +3,6 @@
   "outputDirectory": "dist",
   "framework": "vite",
   "rewrites": [
-    { "source": "/((?!samples/|assets/).*)", "destination": "/index.html" }
+    { "source": "/((?!api/|samples/|assets/).*)", "destination": "/index.html" }
   ]
 }

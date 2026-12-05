@@ -31,6 +31,8 @@ interface ToastState {
   undo?: () => void;
 }
 
+const STAGE_ORDER: WorkspaceTab[] = ['reconciliation', 'exceptions', 'hmrc', 'exports'];
+
 export default function App() {
   const [portfolios, setPortfolios] = useState<ClientPortfolio[]>(LONDON_PORTFOLIOS);
   const [selectedId, setSelectedId] = useState<string>(LONDON_PORTFOLIOS[0].id);
@@ -81,7 +83,6 @@ export default function App() {
   const activeReport = reportsById[activeClient.id];
   const activeResolutions = resolutionsByClient[activeClient.id] ?? {};
 
-  // Keyboard shortcuts for fast practitioner triage (1-4 tabs, ↑/↓ clients, Esc close modal)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
@@ -140,7 +141,9 @@ export default function App() {
     setSelectedId(newPortfolio.id);
     setFilter('ALL');
     setActiveTab('reconciliation');
-    showToast(`Reconciled ${newPortfolio.statements.length} uploaded statements for ${newPortfolio.displayName}`);
+    showToast(
+      `Reconciled ${newPortfolio.statements.length} uploaded statements for ${newPortfolio.displayName}`
+    );
   };
 
   const openForActive =
@@ -160,13 +163,43 @@ export default function App() {
         ? 'is-amber'
         : 'is-red';
 
+  // Waterfall proportions
+  const gross = Math.max(1, activeReport.totalGrossRent);
+  const netProfit = Math.max(
+    0,
+    activeReport.totalGrossRent - activeReport.totalAllowableExpenses
+  );
+  const expPct = Math.min(100, Math.round((activeReport.totalAllowableExpenses / gross) * 100));
+  const profitPct = Math.max(0, 100 - expPct);
+
+  const stage1Done =
+    activeReport.totalUnexplainedVariance === 0 &&
+    activeReport.pennyReconciledStatements === activeReport.totalExpectedStatements;
+  const stage2Done = openForActive === 0;
+  const stage3Done = activeReport.ownerSummaries.length > 0;
+  const stage4Ready = activeReport.trafficLight === 'GREEN';
+
+  const currentStageIdx = STAGE_ORDER.indexOf(activeTab);
+  const nextStage =
+    currentStageIdx < STAGE_ORDER.length - 1 ? STAGE_ORDER[currentStageIdx + 1] : null;
+  const nextStageLabels: Record<WorkspaceTab, string> = {
+    reconciliation: 'Stage 01 · Statement Proof',
+    exceptions: 'Stage 02 · Tax Triage',
+    hmrc: 'Stage 03 · Form 17 & SA105',
+    exports: 'Stage 04 · Xero & HMRC Filing',
+  };
+
   return (
     <div>
-      {/* Top Practice Bar */}
+      {/* Top Practice Bar with Bespoke Architectural Crest */}
       <header className="topbar">
         <div className="brand-lockup">
-          <div className="brand-mark" aria-hidden="true">
-            PC
+          <div className="brand-crest" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 10.5 12 3l9 7.5" />
+              <path d="M5 9.5V20h14V9.5" />
+              <path d="m9 14.5 2 2 4.5-4.5" />
+            </svg>
           </div>
           <div>
             <div className="brand-title">
@@ -174,7 +207,7 @@ export default function App() {
               <span className="brand-tag">London Practice</span>
             </div>
             <span className="brand-sub">
-              Letting-Agent PDF Reconciliation &amp; UK Property Tax Triage
+              Letting-Agent PDF Reconciliation &amp; UK Property Tax Workbench
             </span>
           </div>
         </div>
@@ -201,7 +234,7 @@ export default function App() {
         <div className="command-bar">
           <div className="readiness-block">
             <div className="readiness-top">
-              <span className="kpi-label">Q1 Practice Filing Readiness</span>
+              <span className="kpi-label">Q1 Filing Readiness</span>
               <span className="mono" style={{ fontSize: 13, fontWeight: 700 }}>
                 {practiceStats.readyCount}/{practiceStats.totalClients} Ready ({practiceStats.readyPct}%)
               </span>
@@ -212,7 +245,7 @@ export default function App() {
                 style={{ width: `${practiceStats.readyPct}%` }}
               />
             </div>
-            <div className="kpi-sub">Sign off open flags below to unlock 1-click Xero &amp; HMRC export</div>
+            <div className="kpi-sub">Clear open flags to unlock Xero &amp; HMRC filing</div>
           </div>
 
           <div className="metric-cell">
@@ -272,7 +305,7 @@ export default function App() {
           onOpenUpload={() => setUploadOpen(true)}
         />
 
-        <section className="workspace" aria-label="Client Reconciliation Workspace">
+        <section className="workspace" aria-label="Client Reconciliation Pipeline">
           <div className="workspace-header">
             <div className="workspace-title-row">
               <div>
@@ -307,7 +340,45 @@ export default function App() {
               ))}
             </div>
 
-            {/* Guided Next-Step Banner */}
+            {/* Q1 Cashflow & Tax Waterfall Strip */}
+            <div className="waterfall-box">
+              <div className="waterfall-header">
+                <span>Q1 UK Property Economics Waterfall</span>
+                <span className="mono" style={{ color: 'var(--text-primary)' }}>
+                  Gross Rent: {formatGBP(activeReport.totalGrossRent)}
+                </span>
+              </div>
+              <div className="waterfall-track" aria-label="Profit vs Allowable Expenses breakdown">
+                <div className="wf-seg profit" style={{ width: `${profitPct}%` }} />
+                <div className="wf-seg expenses" style={{ width: `${expPct}%` }} />
+              </div>
+              <div className="waterfall-legend">
+                <span className="legend-item">
+                  <span className="legend-swatch" style={{ background: '#0a523b' }} />
+                  Taxable Profit (Pre-Sec 24):{' '}
+                  <strong className="mono">{formatGBP(netProfit)}</strong> ({profitPct}%)
+                </span>
+                <span className="legend-item">
+                  <span className="legend-swatch" style={{ background: '#c59132' }} />
+                  Allowable SA105 Expenses:{' '}
+                  <strong className="mono">{formatGBP(activeReport.totalAllowableExpenses)}</strong> ({expPct}%)
+                </span>
+                <span className="legend-item">
+                  <span className="legend-swatch" style={{ background: '#2563eb' }} />
+                  Sec 24 Finance Costs (Box 44):{' '}
+                  <strong className="mono">{formatGBP(activeReport.totalSection24FinanceCosts)}</strong>
+                </span>
+                {activeReport.totalUnexplainedVariance > 0 && (
+                  <span className="legend-item text-red">
+                    <strong>
+                      Bank Variance: {formatGBP(activeReport.totalUnexplainedVariance)}
+                    </strong>
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Guided Next-Step Action Banner */}
             <div className={`guidance-banner ${guidanceClass}`}>
               <div className="guidance-left">
                 {activeReport.trafficLight === 'GREEN' ? (
@@ -321,7 +392,7 @@ export default function App() {
                   {activeReport.trafficLight === 'GREEN' ? (
                     <>
                       <strong>Verified &amp; Ready to File:</strong> All statements reconciled to
-                      £0.00 variance and SA105 boxes are locked for Xero &amp; HMRC MTD export.
+                      £0.00 variance. Proceed to Stage 04 to test Xero push &amp; HMRC Sandbox dry-run.
                     </>
                   ) : (
                     <>
@@ -345,7 +416,7 @@ export default function App() {
                   className="btn btn-primary btn-sm"
                   onClick={() => setActiveTab('exports')}
                 >
-                  Open Xero &amp; HMRC Exports
+                  Stage 04 · Filing
                   <IconArrowRight size={13} />
                 </button>
               ) : (
@@ -354,54 +425,35 @@ export default function App() {
                   className="btn btn-secondary btn-sm"
                   onClick={() => setActiveTab('exceptions')}
                 >
-                  Review Exceptions
+                  Stage 02 · Resolve
                   <IconArrowRight size={13} />
                 </button>
               )}
             </div>
-
-            <div className="workspace-summary-bar">
-              <div className="mini-stat">
-                <div className="mini-stat-label">Q1 Gross Rental Income</div>
-                <div className="mini-stat-val mono">{formatGBP(activeReport.totalGrossRent)}</div>
-              </div>
-              <div className="mini-stat">
-                <div className="mini-stat-label">Allowable Expenses (SA105)</div>
-                <div className="mini-stat-val mono">
-                  {formatGBP(activeReport.totalAllowableExpenses)}
-                </div>
-              </div>
-              <div className="mini-stat">
-                <div className="mini-stat-label">Section 24 Finance Costs</div>
-                <div className="mini-stat-val mono" style={{ color: 'var(--status-blue)' }}>
-                  {formatGBP(activeReport.totalSection24FinanceCosts)}
-                </div>
-              </div>
-              <div className="mini-stat">
-                <div className="mini-stat-label">Unexplained Bank Variance</div>
-                <div
-                  className={`mini-stat-val mono ${
-                    activeReport.totalUnexplainedVariance > 0 ? 'text-red' : 'text-green'
-                  }`}
-                >
-                  {formatGBP(activeReport.totalUnexplainedVariance)}
-                </div>
-              </div>
-            </div>
           </div>
 
-          <nav className="tab-bar" role="tablist" aria-label="Client audit views">
+          {/* Explicit 4-Stage Filing Pipeline Stepper */}
+          <nav className="pipeline-rail" role="tablist" aria-label="4-Stage MTD Filing Pipeline">
             <button
               id="tab-reconciliation"
               type="button"
               role="tab"
               aria-selected={activeTab === 'reconciliation'}
-              className={`tab-btn ${activeTab === 'reconciliation' ? 'active' : ''}`}
+              className={`pipeline-step ${activeTab === 'reconciliation' ? 'active' : ''}`}
               onClick={() => setActiveTab('reconciliation')}
             >
-              <span className="kbd">1</span>
-              Statement-to-Bank Proof
-              <span className="tab-count">{activeReport.statementMatches.length}</span>
+              <div className="pipeline-step-top">
+                <span className="pipeline-num">STAGE 01</span>
+                {stage1Done ? (
+                  <span className="badge badge-green">Matched</span>
+                ) : (
+                  <span className="badge badge-red">Variance</span>
+                )}
+              </div>
+              <span className="pipeline-title">Statement-to-Bank Proof</span>
+              <span className="pipeline-meta mono">
+                {activeReport.pennyReconciledStatements}/{activeReport.totalExpectedStatements} penny-matched
+              </span>
             </button>
 
             <button
@@ -409,14 +461,19 @@ export default function App() {
               type="button"
               role="tab"
               aria-selected={activeTab === 'exceptions'}
-              className={`tab-btn ${activeTab === 'exceptions' ? 'active' : ''}`}
+              className={`pipeline-step ${activeTab === 'exceptions' ? 'active' : ''}`}
               onClick={() => setActiveTab('exceptions')}
             >
-              <span className="kbd">2</span>
-              Tax Exceptions
-              <span className={`tab-count ${openForActive > 0 ? 'alert' : ''}`}>
-                {openForActive} open
-              </span>
+              <div className="pipeline-step-top">
+                <span className="pipeline-num">STAGE 02</span>
+                {stage2Done ? (
+                  <span className="badge badge-green">Cleared</span>
+                ) : (
+                  <span className="badge badge-amber">{openForActive} Open</span>
+                )}
+              </div>
+              <span className="pipeline-title">UK Tax Triage</span>
+              <span className="pipeline-meta">PIM2030 · Sec 24 · Duplicates</span>
             </button>
 
             <button
@@ -424,12 +481,15 @@ export default function App() {
               type="button"
               role="tab"
               aria-selected={activeTab === 'hmrc'}
-              className={`tab-btn ${activeTab === 'hmrc' ? 'active' : ''}`}
+              className={`pipeline-step ${activeTab === 'hmrc' ? 'active' : ''}`}
               onClick={() => setActiveTab('hmrc')}
             >
-              <span className="kbd">3</span>
-              Form 17 &amp; HMRC Boxes
-              <span className="tab-count">{activeReport.ownerSummaries.length}</span>
+              <div className="pipeline-step-top">
+                <span className="pipeline-num">STAGE 03</span>
+                {stage3Done && <span className="badge badge-blue">{activeReport.ownerSummaries.length} Owners</span>}
+              </div>
+              <span className="pipeline-title">Form 17 &amp; SA105 Boxes</span>
+              <span className="pipeline-meta">Threshold ruler &amp; HMRC JSON</span>
             </button>
 
             <button
@@ -437,11 +497,19 @@ export default function App() {
               type="button"
               role="tab"
               aria-selected={activeTab === 'exports'}
-              className={`tab-btn ${activeTab === 'exports' ? 'active' : ''}`}
+              className={`pipeline-step ${activeTab === 'exports' ? 'active' : ''}`}
               onClick={() => setActiveTab('exports')}
             >
-              <span className="kbd">4</span>
-              Xero Export &amp; Chase
+              <div className="pipeline-step-top">
+                <span className="pipeline-num">STAGE 04</span>
+                {stage4Ready ? (
+                  <span className="badge badge-green">Ready</span>
+                ) : (
+                  <span className="badge badge-neutral">Draft</span>
+                )}
+              </div>
+              <span className="pipeline-title">Xero &amp; HMRC Filing</span>
+              <span className="pipeline-meta">OAuth push &amp; Sandbox dry-run</span>
             </button>
           </nav>
 
@@ -480,6 +548,24 @@ export default function App() {
                 onNotify={(msg) => showToast(msg)}
               />
             )}
+
+            {/* Guided Pipeline Footer */}
+            {nextStage && (
+              <div className="stage-footer">
+                <span style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
+                  Keyboard tip: press <span className="kbd">1</span>–<span className="kbd">4</span>{' '}
+                  to move across pipeline stages.
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => setActiveTab(nextStage)}
+                >
+                  Continue to {nextStageLabels[nextStage]}
+                  <IconArrowRight size={14} />
+                </button>
+              </div>
+            )}
           </div>
         </section>
       </main>
@@ -493,7 +579,7 @@ export default function App() {
 
       {toast && (
         <div className="toast" role="status" aria-live="polite">
-          <IconCheckCircle size={16} style={{ color: '#8fe8c7', flexShrink: 0 }} />
+          <IconCheckCircle size={16} style={{ color: '#d9aa4b', flexShrink: 0 }} />
           <span style={{ flex: 1 }}>{toast.message}</span>
           {toast.undo && (
             <button
