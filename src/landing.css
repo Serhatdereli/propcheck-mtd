@@ -1,0 +1,1013 @@
+/* PropCheck MTD — Editorial Landing View & Guided Walkthrough Stylesheet */
+
+.landing-shell {
+  max-width: 1460px;
+  margin: 20px auto 56px;
+  padding: 0 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* ============================================================================
+   1. Editorial Hero Card (British Racing Obsidian + Warm Brass Rule)
+   ============================================================================ */
+.landing-hero {
+  background: linear-gradient(145deg, #091914 0%, #0d231c 58%, #122922 100%);
+  color: var(--text-on-dark);
+  border: 1px solid var(--border-ink);
+  border-top: 3px solid var(--brand-brass);
+  border-bottom: 2px solid var(--brand-brass);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: 28px 34px 32px;
+  position: relative;
+  overflow: hidden;
+}
+
+.landing-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.landing-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brand-brass-bright);
+}
+
+.landing-eyebrow-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--brand-brass-bright);
+}
+
+.landing-dataset-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 11px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(217, 170, 75, 0.4);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-on-dark);
+}
+
+.landing-dataset-pill strong {
+  color: var(--brand-brass-bright);
+}
+
+.landing-brass-rule {
+  height: 1px;
+  margin: 16px 0 24px;
+  background: linear-gradient(
+    90deg,
+    var(--brand-brass) 0%,
+    rgba(217, 170, 75, 0.45) 45%,
+    rgba(217, 170, 75, 0.1) 100%
+  );
+}
+
+.landing-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(320px, 0.92fr);
+  gap: 28px;
+  align-items: center;
+}
+
+.landing-hero-h1 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(30px, 3.4vw, 44px);
+  font-weight: 600;
+  line-height: 1.09;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+}
+
+.landing-hero-sub {
+  margin: 16px 0 0;
+  font-size: 15px;
+  line-height: 1.62;
+  color: #dbe6e1;
+  max-width: 68ch;
+}
+
+.landing-hero-sub strong {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.landing-hero-sub-secondary {
+  margin: 10px 0 0;
+  font-size: 13.5px;
+  line-height: 1.58;
+  color: var(--text-on-dark-muted);
+  max-width: 68ch;
+}
+
+.landing-hero-sub-secondary strong {
+  color: var(--brand-brass-bright);
+}
+
+.landing-cta-row {
+  margin-top: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.landing-btn-brass {
+  background: var(--brand-brass-bright);
+  color: #091914;
+  border-color: var(--brand-brass);
+  font-weight: 700;
+  padding: 10px 16px;
+  box-shadow: 0 2px 10px rgba(217, 170, 75, 0.25);
+}
+
+.landing-btn-brass.btn-sm {
+  padding: 6px 11px;
+  font-size: 12px;
+}
+
+.landing-btn-brass:hover {
+  background: #e4ba64;
+  border-color: #c28e29;
+}
+
+.landing-btn-emerald {
+  background: #13684c;
+  color: #ffffff;
+  border-color: #2b8f6e;
+  padding: 10px 16px;
+}
+
+.landing-btn-emerald:hover {
+  background: #0f563e;
+}
+
+.landing-cta-row .btn-dark-outline {
+  padding: 10px 15px;
+}
+
+.landing-anchor-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 12px;
+  color: var(--brand-brass-bright);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px dashed rgba(217, 170, 75, 0.55);
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.landing-anchor-link:hover {
+  color: #ffffff;
+  border-bottom-color: #ffffff;
+}
+
+.landing-hero button:focus-visible,
+.landing-hero a:focus-visible,
+.tour-bar button:focus-visible {
+  outline: 2px solid var(--brand-brass-bright);
+  outline-offset: 2px;
+}
+
+.landing-hero-guarantees {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 22px;
+  font-size: 12px;
+  color: var(--text-on-dark-muted);
+}
+
+.landing-guarantee-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.landing-guarantee-item svg {
+  color: var(--brand-brass-bright);
+  flex-shrink: 0;
+}
+
+/* Specimen Proof Preview Card (Hero Right Column) */
+.landing-proof-panel {
+  background: rgba(9, 25, 20, 0.72);
+  border: 1px solid rgba(217, 170, 75, 0.38);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.landing-proof-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.landing-proof-title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--brand-brass-bright);
+}
+
+.landing-proof-badge {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(235, 166, 161, 0.16);
+  color: #ffc2bd;
+  border: 1px solid rgba(235, 166, 161, 0.45);
+}
+
+.landing-proof-rows {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.landing-proof-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  color: #d6e4de;
+}
+
+.landing-proof-row.is-total {
+  padding-top: 8px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.2);
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.landing-proof-row.is-variance {
+  padding: 8px 10px;
+  margin-top: 4px;
+  border-radius: var(--radius-sm);
+  background: rgba(163, 27, 18, 0.28);
+  border: 1px solid rgba(235, 166, 161, 0.45);
+  color: #ffd4d0;
+  font-weight: 700;
+}
+
+.landing-proof-foot {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--text-on-dark-muted);
+}
+
+.landing-proof-foot strong {
+  color: #ffffff;
+}
+
+/* ============================================================================
+   2. Shared Section Cards & Headings
+   ============================================================================ */
+.landing-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 24px 28px;
+}
+
+.landing-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.landing-kicker {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--brand-brass);
+  margin-bottom: 5px;
+}
+
+.landing-h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(23px, 2.3vw, 29px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.16;
+  color: var(--text-primary);
+}
+
+.landing-section-sub {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  max-width: 72ch;
+}
+
+/* ============================================================================
+   3. London Letting-Agent Compatibility Strip
+   ============================================================================ */
+.landing-compat-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+  padding: 18px 24px;
+}
+
+.landing-compat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.landing-agent-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.landing-agent-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-hairline);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.landing-agent-chip.is-platform {
+  background: var(--brand-brass-tint);
+  border-color: #dec388;
+  color: #6b4b0c;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.landing-compat-note {
+  margin: 11px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* ============================================================================
+   4. 4-Stage Filing Pipeline Visual Cards
+   ============================================================================ */
+.landing-pipeline-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.landing-stage-card {
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-strong);
+  border-top: 3px solid var(--brand-forest);
+  border-radius: var(--radius-md);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.landing-stage-card.is-brass {
+  border-top-color: var(--brand-brass);
+}
+
+.landing-stage-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.landing-stage-num {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--brand-forest);
+}
+
+.landing-stage-title {
+  margin: 8px 0 6px;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.landing-stage-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.landing-stage-foot {
+  padding-top: 10px;
+  border-top: 1px dashed var(--border-hairline);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.landing-stage-foot svg {
+  color: var(--brand-forest);
+  flex-shrink: 0;
+}
+
+/* ============================================================================
+   5. Practice ROI & Founding Pricing Calculator
+   ============================================================================ */
+#roi-calculator,
+#pilot-section {
+  scroll-margin-top: 84px;
+}
+
+.landing-roi-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.landing-sliders-box {
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.landing-slider-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.landing-slider-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.landing-slider-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.landing-slider-val {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-ink-header);
+  color: var(--brand-brass-bright);
+}
+
+.landing-range {
+  width: 100%;
+  accent-color: var(--brand-forest);
+  cursor: pointer;
+  height: 6px;
+}
+
+.landing-slider-bounds {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.landing-roi-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.landing-roi-kpi {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+}
+
+.landing-roi-kpi.is-highlight {
+  background: var(--bg-ink-header);
+  border-color: var(--brand-brass);
+  color: var(--text-on-dark);
+}
+
+.landing-roi-kpi.is-highlight .kpi-label {
+  color: var(--brand-brass-bright);
+}
+
+.landing-roi-kpi.is-highlight .kpi-sub {
+  color: var(--text-on-dark-muted);
+}
+
+.landing-roi-kpi-val {
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.landing-tier-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.landing-tier-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 15px 18px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.landing-tier-card.is-recommended {
+  background: var(--brand-brass-tint);
+  border: 2px solid var(--brand-brass);
+  box-shadow: var(--shadow-xs);
+}
+
+.landing-tier-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.landing-tier-name {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.landing-tier-price {
+  text-align: right;
+}
+
+.landing-tier-list-price {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-muted);
+  text-decoration: line-through;
+  margin-right: 6px;
+}
+
+.landing-tier-founding-price {
+  font-family: var(--font-mono);
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.landing-tier-meta {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.landing-tier-calc {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brand-forest);
+}
+
+.landing-roi-footer {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* ============================================================================
+   6. Free February 2027 Pilot Intake Section
+   ============================================================================ */
+.landing-pilot-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-top: 3px solid var(--brand-forest);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 26px 28px;
+}
+
+.landing-pilot-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.25fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.landing-pilot-guardrails {
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.landing-pilot-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.landing-pilot-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.landing-pilot-list li svg {
+  color: var(--brand-forest);
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.landing-pilot-form {
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.landing-input {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 13.5px;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.landing-input:focus {
+  border-color: var(--brand-forest);
+  box-shadow: 0 0 0 3px rgba(10, 82, 59, 0.12);
+}
+
+.landing-form-error {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--status-red-bg);
+  border: 1px solid var(--status-red-border);
+  color: var(--status-red);
+  font-size: 12.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.landing-pilot-confirm {
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--brand-forest-border);
+  border-left: 4px solid var(--brand-forest);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.landing-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+/* ============================================================================
+   7. GuidedTourBar (Slim Dark Obsidian Bar with Warm Brass Accent)
+   ============================================================================ */
+.tour-bar-container {
+  max-width: 1460px;
+  margin: 14px auto 0;
+  padding: 0 24px;
+}
+
+.tour-bar {
+  background: var(--bg-ink-header);
+  color: var(--text-on-dark);
+  border: 1px solid var(--brand-brass);
+  border-left: 4px solid var(--brand-brass-bright);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.tour-bar-content {
+  flex: 1 1 520px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tour-bar-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tour-step-tag {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brand-brass-bright);
+}
+
+.tour-step-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tour-step-pill {
+  width: 22px;
+  height: 20px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-on-dark-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.tour-step-pill:hover {
+  background: rgba(217, 170, 75, 0.2);
+  color: #ffffff;
+}
+
+.tour-step-pill.is-active {
+  background: var(--brand-brass-bright);
+  border-color: var(--brand-brass-bright);
+  color: #091914;
+}
+
+.tour-step-pill.is-done {
+  background: rgba(10, 82, 59, 0.65);
+  border-color: rgba(155, 203, 184, 0.55);
+  color: #ffffff;
+}
+
+.tour-bar-title {
+  font-family: var(--font-serif);
+  font-size: 16.5px;
+  font-weight: 600;
+  color: #ffffff;
+  margin-right: 8px;
+}
+
+.tour-bar-desc {
+  font-size: 13px;
+  line-height: 1.45;
+  color: #d7e3de;
+}
+
+.tour-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tour-btn-nav {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.tour-btn-nav:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.tour-btn-nav:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.tour-btn-close {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: var(--text-on-dark-muted);
+}
+
+.tour-btn-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+/* ============================================================================
+   8. Responsive Breakpoints
+   ============================================================================ */
+@media (max-width: 1120px) {
+  .landing-hero-grid,
+  .landing-roi-grid,
+  .landing-pilot-grid {
+    grid-template-columns: 1fr;
+  }
+  .landing-pipeline-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .landing-shell,
+  .tour-bar-container {
+    padding: 0 14px;
+  }
+  .landing-hero {
+    padding: 20px 18px 22px;
+  }
+  .landing-card,
+  .landing-pilot-card,
+  .landing-compat-card {
+    padding: 18px 16px;
+  }
+  .landing-pipeline-grid,
+  .landing-roi-kpis {
+    grid-template-columns: 1fr;
+  }
+  .tour-bar {
+    padding: 12px 14px;
+  }
+}
+
+/* ============================================================================
+   9. Topbar Navigation Pills & Mobile Wrapping
+   ============================================================================ */
+.brand-lockup-btn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+
+.topbar-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-ink-elevated);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 3px;
+  border-radius: var(--radius-sm);
+}
+
+.topbar-nav-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-on-dark-muted);
+  padding: 5px 11px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.topbar-nav-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.topbar-nav-btn.is-active {
+  background: rgba(217, 170, 75, 0.18);
+  color: var(--brand-brass-bright);
+  border-color: rgba(217, 170, 75, 0.55);
+  box-shadow: inset 0 -2px 0 var(--brand-brass);
+}
+
+.topbar-nav-btn.is-tour-cta {
+  color: var(--brand-brass-bright);
+}
+
+.topbar-nav-btn.is-tour-cta.is-active {
+  background: var(--brand-brass);
+  color: #091914;
+  border-color: var(--brand-brass-bright);
+  box-shadow: none;
+}
+
+@media (max-width: 980px) {
+  .topbar {
+    height: auto;
+    padding: 10px 16px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .quarter-chip {
+    display: none;
+  }
+}
+

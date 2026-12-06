@@ -1,4 +1,11 @@
-import { Fragment, useState, type DragEvent } from 'react';
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type DragEvent,
+} from 'react';
 import type { ClientPortfolio } from '../types/mtd';
 import { buildPortfolioFromUploadedCsv, formatGBP } from '../engine/reconciler';
 import {
@@ -17,18 +24,26 @@ import {
   IconUpload,
 } from './Icons';
 
-interface CsvUploadModalProps {
+export interface CsvUploadModalProps {
   onClose: () => void;
   onCreatePortfolio: (portfolio: ClientPortfolio) => void;
+  autoLoadSamplePdfs?: boolean;
 }
 
+const BASE_URL = import.meta.env.BASE_URL || './';
+const SAMPLES_DIR = `${BASE_URL.endsWith('/') ? BASE_URL : `${BASE_URL}/`}samples/`;
+
 const SAMPLE_PDF_URLS = [
-  { url: '/samples/dexters_e14_may_2027.pdf', name: 'dexters_e14_may_2027.pdf' },
-  { url: '/samples/foxtons_sw12_jun_2027.pdf', name: 'foxtons_sw12_jun_2027.pdf' },
-  { url: '/samples/chestertons_w14_apr_2027.pdf', name: 'chestertons_w14_apr_2027.pdf' },
+  { url: `${SAMPLES_DIR}dexters_e14_may_2027.pdf`, name: 'dexters_e14_may_2027.pdf' },
+  { url: `${SAMPLES_DIR}foxtons_sw12_jun_2027.pdf`, name: 'foxtons_sw12_jun_2027.pdf' },
+  { url: `${SAMPLES_DIR}chestertons_w14_apr_2027.pdf`, name: 'chestertons_w14_apr_2027.pdf' },
 ];
 
-export function CsvUploadModal({ onClose, onCreatePortfolio }: CsvUploadModalProps) {
+export function CsvUploadModal({
+  onClose,
+  onCreatePortfolio,
+  autoLoadSamplePdfs = false,
+}: CsvUploadModalProps) {
   const [mode, setMode] = useState<'pdf' | 'csv'>('pdf');
   const [clientName, setClientName] = useState('London Multi-Agent Portfolio');
   const [ownerSplitPctA, setOwnerSplitPctA] = useState(70);
@@ -42,6 +57,7 @@ export function CsvUploadModal({ onClose, onCreatePortfolio }: CsvUploadModalPro
   const [agentCsv, setAgentCsv] = useState(SAMPLE_AGENT_CSV);
   const [bankCsv, setBankCsv] = useState(SAMPLE_BANK_CSV);
   const [error, setError] = useState<string | null>(null);
+  const autoLoadedRef = useRef(false);
 
   const handleTextFileLoad = (
     file: File | undefined,
@@ -88,7 +104,7 @@ export function CsvUploadModal({ onClose, onCreatePortfolio }: CsvUploadModalPro
     void handlePdfFiles(e.dataTransfer.files);
   };
 
-  const handleLoadSamplePdfs = async () => {
+  const handleLoadSamplePdfs = useCallback(async () => {
     setError(null);
     setIsParsing(true);
     try {
@@ -100,7 +116,7 @@ export function CsvUploadModal({ onClose, onCreatePortfolio }: CsvUploadModalPro
         const lines = await extractPdfLinesFromBytes(new Uint8Array(buf));
         results.push(parseLettingAgentStatementText(lines, sample.name));
       }
-      const bankRes = await fetch('/samples/sample_pdf_batch_bank.csv');
+      const bankRes = await fetch(`${SAMPLES_DIR}sample_pdf_batch_bank.csv`);
       if (bankRes.ok) {
         setPdfBankCsv(await bankRes.text());
       }
@@ -112,7 +128,13 @@ export function CsvUploadModal({ onClose, onCreatePortfolio }: CsvUploadModalPro
     } finally {
       setIsParsing(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!autoLoadSamplePdfs || autoLoadedRef.current) return;
+    autoLoadedRef.current = true;
+    void handleLoadSamplePdfs();
+  }, [autoLoadSamplePdfs, handleLoadSamplePdfs]);
 
   const handleRunPdfReconcile = () => {
     setError(null);

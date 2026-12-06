@@ -14,6 +14,8 @@ import { ExceptionsPanel } from './components/ExceptionsPanel';
 import { HmrcForm17Panel } from './components/HmrcForm17Panel';
 import { ExportsAndChasePanel } from './components/ExportsAndChasePanel';
 import { CsvUploadModal } from './components/CsvUploadModal';
+import { LandingView } from './components/LandingView';
+import { GuidedTourBar } from './components/GuidedTourBar';
 import {
   IconAlertOctagon,
   IconAlertTriangle,
@@ -25,6 +27,7 @@ import {
 } from './components/Icons';
 
 type WorkspaceTab = 'reconciliation' | 'exceptions' | 'hmrc' | 'exports';
+type AppView = 'overview' | 'demo';
 
 interface ToastState {
   message: string;
@@ -32,10 +35,43 @@ interface ToastState {
 }
 
 const STAGE_ORDER: WorkspaceTab[] = ['reconciliation', 'exceptions', 'hmrc', 'exports'];
+const TOUR_DEMO_CLIENT_ID = 'patel-portfolio';
+
+interface ParsedHashRoute {
+  view: AppView;
+  tour: boolean;
+  scrollToPilot: boolean;
+}
+
+function parseHashRoute(hash: string): ParsedHashRoute {
+  const clean = hash.replace(/^#/, '').trim();
+  if (clean === 'demo' || clean.startsWith('demo?')) {
+    const queryIdx = clean.indexOf('?');
+    const params = new URLSearchParams(queryIdx >= 0 ? clean.slice(queryIdx + 1) : '');
+    const tourParam = params.get('tour');
+    return {
+      view: 'demo',
+      tour: tourParam === '1' || tourParam === 'true',
+      scrollToPilot: false,
+    };
+  }
+  if (clean === 'pilot' || clean === 'pilot-section') {
+    return { view: 'overview', tour: false, scrollToPilot: true };
+  }
+  return { view: 'overview', tour: false, scrollToPilot: false };
+}
 
 export default function App() {
+  const initialRoute = useMemo(
+    () => parseHashRoute(typeof window !== 'undefined' ? window.location.hash : ''),
+    []
+  );
   const [portfolios, setPortfolios] = useState<ClientPortfolio[]>(LONDON_PORTFOLIOS);
-  const [selectedId, setSelectedId] = useState<string>(LONDON_PORTFOLIOS[0].id);
+  const [view, setView] = useState<AppView>(initialRoute.view);
+  const [tourStep, setTourStep] = useState<number | null>(initialRoute.tour ? 0 : null);
+  const [selectedId, setSelectedId] = useState<string>(
+    initialRoute.tour ? TOUR_DEMO_CLIENT_ID : LONDON_PORTFOLIOS[0].id
+  );
   const [filter, setFilter] = useState<'ALL' | TrafficLight>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('reconciliation');
@@ -43,6 +79,7 @@ export default function App() {
     Record<string, ResolutionMap>
   >({});
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [autoLoadUploadPdfs, setAutoLoadUploadPdfs] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -50,6 +87,86 @@ export default function App() {
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     setToast({ message, undo });
     toastTimerRef.current = window.setTimeout(() => setToast(null), 4500);
+  };
+
+  useEffect(() => {
+    if (initialRoute.scrollToPilot) {
+      window.setTimeout(() => {
+        document.getElementById('pilot-section')?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start',
+        });
+      }, 80);
+    }
+
+    const onHashChange = () => {
+      const next = parseHashRoute(window.location.hash);
+      setView(next.view);
+      if (next.tour) {
+        setTourStep(0);
+        setFilter('ALL');
+        setSearchQuery('');
+        setSelectedId(TOUR_DEMO_CLIENT_ID);
+        setActiveTab('reconciliation');
+      } else {
+        setTourStep(null);
+      }
+      if (next.scrollToPilot) {
+        window.setTimeout(() => {
+          document.getElementById('pilot-section')?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start',
+          });
+        }, 60);
+      }
+    };
+
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [initialRoute.scrollToPilot]);
+
+  const goToOverview = () => {
+    setView('overview');
+    setTourStep(null);
+    window.history.replaceState(null, '', '#overview');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const launchDemo = (startTour: boolean) => {
+    setView('demo');
+    setFilter('ALL');
+    setSearchQuery('');
+    if (startTour) {
+      setSelectedId(TOUR_DEMO_CLIENT_ID);
+      setActiveTab('reconciliation');
+      setTourStep(0);
+      window.history.replaceState(null, '', '#demo?tour=1');
+    } else {
+      setTourStep(null);
+      window.history.replaceState(null, '', '#demo');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleTourGoStep = (nextStep: number) => {
+    const clamped = Math.max(0, Math.min(STAGE_ORDER.length - 1, Math.trunc(nextStep)));
+    setTourStep(clamped);
+    setSelectedId(TOUR_DEMO_CLIENT_ID);
+    setActiveTab(STAGE_ORDER[clamped]);
+  };
+
+  const handleCloseTour = () => {
+    setTourStep(null);
+    window.history.replaceState(null, '', '#demo');
+  };
+
+  const handleOpenUploadWithSamples = () => {
+    setView('demo');
+    setAutoLoadUploadPdfs(true);
+    setUploadOpen(true);
+    if (!window.location.hash.startsWith('#demo')) {
+      window.history.replaceState(null, '', '#demo');
+    }
   };
 
   const reportsById = useMemo(() => {
@@ -88,9 +205,18 @@ export default function App() {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (e.key === 'Escape' && uploadOpen) {
         setUploadOpen(false);
+        setAutoLoadUploadPdfs(false);
         return;
       }
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || uploadOpen) return;
+      if (
+        view !== 'demo' ||
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        uploadOpen
+      ) {
+        return;
+      }
 
       if (e.key === '1') setActiveTab('reconciliation');
       else if (e.key === '2') setActiveTab('exceptions');
@@ -109,7 +235,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeClient.id, portfolios, uploadOpen]);
+  }, [activeClient.id, portfolios, uploadOpen, view]);
 
   const handleResolve = (exceptionId: string, option: ResolutionOption) => {
     const clientId = activeClient.id;
@@ -138,6 +264,10 @@ export default function App() {
 
   const handleAddUploadedPortfolio = (newPortfolio: ClientPortfolio) => {
     setPortfolios((prev) => [newPortfolio, ...prev]);
+    setView('demo');
+    setTourStep(null);
+    setAutoLoadUploadPdfs(false);
+    window.history.replaceState(null, '', '#demo');
     setSelectedId(newPortfolio.id);
     setFilter('ALL');
     setActiveTab('reconciliation');
@@ -193,7 +323,12 @@ export default function App() {
     <div>
       {/* Top Practice Bar with Bespoke Architectural Crest */}
       <header className="topbar">
-        <div className="brand-lockup">
+        <button
+          type="button"
+          className="brand-lockup brand-lockup-btn"
+          onClick={goToOverview}
+          aria-label="Return to PropCheck MTD Overview"
+        >
           <div className="brand-crest" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3 10.5 12 3l9 7.5" />
@@ -210,9 +345,39 @@ export default function App() {
               Letting-Agent PDF Reconciliation &amp; UK Property Tax Workbench
             </span>
           </div>
-        </div>
+        </button>
 
         <div className="topbar-meta">
+          <nav className="topbar-nav" aria-label="Primary View Switcher">
+            <button
+              id="nav-overview"
+              type="button"
+              className={`topbar-nav-btn ${view === 'overview' ? 'is-active' : ''}`}
+              aria-current={view === 'overview' ? 'page' : undefined}
+              onClick={goToOverview}
+            >
+              Overview
+            </button>
+            <button
+              id="nav-demo"
+              type="button"
+              className={`topbar-nav-btn ${view === 'demo' && tourStep === null ? 'is-active' : ''}`}
+              aria-current={view === 'demo' && tourStep === null ? 'page' : undefined}
+              onClick={() => launchDemo(false)}
+            >
+              Live Demo ({portfolios.length} Clients)
+            </button>
+            <button
+              id="nav-tour"
+              type="button"
+              className={`topbar-nav-btn is-tour-cta ${tourStep !== null ? 'is-active' : ''}`}
+              aria-current={tourStep !== null ? 'page' : undefined}
+              onClick={() => launchDemo(true)}
+            >
+              60s Tour
+            </button>
+          </nav>
+
           <div className="quarter-chip mono">
             <span>Q1 2027/28 (£30k Mandate)</span>
             <strong>Due 7 Aug 2027</strong>
@@ -221,7 +386,10 @@ export default function App() {
             id="btn-topbar-upload"
             type="button"
             className="btn btn-dark-outline btn-sm"
-            onClick={() => setUploadOpen(true)}
+            onClick={() => {
+              setAutoLoadUploadPdfs(false);
+              setUploadOpen(true);
+            }}
           >
             <IconUpload size={14} />
             Upload PDFs / CSVs
@@ -229,8 +397,27 @@ export default function App() {
         </div>
       </header>
 
-      {/* Unified Practice Command Strip */}
-      <section className="command-strip" aria-label="Practice Q1 MTD Readiness">
+      {view === 'overview' ? (
+        <LandingView
+          onLaunchDemo={launchDemo}
+          onOpenUploadInDemo={handleOpenUploadWithSamples}
+          totalClients={practiceStats.totalClients}
+          totalQ1Gross={practiceStats.totalGross}
+          onNotify={(msg) => showToast(msg)}
+        />
+      ) : (
+        <>
+          {tourStep !== null && (
+            <GuidedTourBar
+              step={tourStep}
+              onGoStep={handleTourGoStep}
+              onOpenUpload={handleOpenUploadWithSamples}
+              onClose={handleCloseTour}
+            />
+          )}
+
+          {/* Unified Practice Command Strip */}
+          <section className="command-strip" aria-label="Practice Q1 MTD Readiness">
         <div className="command-bar">
           <div className="readiness-block">
             <div className="readiness-top">
@@ -569,11 +756,17 @@ export default function App() {
           </div>
         </section>
       </main>
+        </>
+      )}
 
       {uploadOpen && (
         <CsvUploadModal
-          onClose={() => setUploadOpen(false)}
+          onClose={() => {
+            setUploadOpen(false);
+            setAutoLoadUploadPdfs(false);
+          }}
           onCreatePortfolio={handleAddUploadedPortfolio}
+          autoLoadSamplePdfs={autoLoadUploadPdfs}
         />
       )}
 

@@ -6,6 +6,7 @@ import {
   generateXeroJournalCsv,
 } from '../engine/reconciler';
 import {
+  checkXeroOAuthConnection,
   runHmrcSandboxSubmission,
   runXeroSandboxPush,
   type SandboxReceipt,
@@ -39,6 +40,8 @@ export function ExportsAndChasePanel({
   const [xeroReceipt, setXeroReceipt] = useState<SandboxReceipt | null>(null);
   const [hmrcReceipt, setHmrcReceipt] = useState<SandboxReceipt | null>(null);
   const [runningProvider, setRunningProvider] = useState<'XERO' | 'HMRC' | null>(null);
+  const [checkingXeroOAuth, setCheckingXeroOAuth] = useState(false);
+  const [xeroOauthNotice, setXeroOauthNotice] = useState<string | null>(null);
 
   const xeroCsv = generateXeroJournalCsv(client, report);
   const chaseEmail = generateClientChaseMessage(client, report);
@@ -64,6 +67,23 @@ export function ExportsAndChasePanel({
         ? `Xero Draft Journal validated (${receipt.referenceId})`
         : 'Xero journal balance check failed'
     );
+  };
+
+  const handleConnectXeroOAuth = async () => {
+    setCheckingXeroOAuth(true);
+    try {
+      const res = await checkXeroOAuthConnection();
+      if (res.mode === 'live_redirect') {
+        setXeroOauthNotice(null);
+        window.open(res.redirectUrl ?? '/api/xero/connect', '_blank', 'noopener,noreferrer');
+        onNotify(res.message);
+        return;
+      }
+      setXeroOauthNotice(res.message);
+      onNotify(res.message);
+    } finally {
+      setCheckingXeroOAuth(false);
+    }
   };
 
   const handleHmrcDryRun = async () => {
@@ -115,16 +135,33 @@ export function ExportsAndChasePanel({
               >
                 {runningProvider === 'XERO' ? 'Validating…' : 'Test Xero Draft Journal Push'}
               </button>
-              <a
-                href="/api/xero/connect"
-                target="_blank"
-                rel="noreferrer"
+              <button
+                id="btn-connect-xero-oauth"
+                type="button"
                 className="btn btn-secondary btn-sm"
-                style={{ textDecoration: 'none' }}
+                disabled={checkingXeroOAuth}
+                onClick={() => void handleConnectXeroOAuth()}
               >
-                Connect Xero OAuth
-              </a>
+                {checkingXeroOAuth ? 'Checking OAuth…' : 'Connect Xero OAuth'}
+              </button>
             </div>
+            {xeroOauthNotice && (
+              <div
+                id="xero-oauth-status-notice"
+                role="status"
+                style={{
+                  padding: '9px 12px',
+                  borderRadius: 'var(--radius-sm)',
+                  background: 'var(--status-amber-bg)',
+                  border: '1px solid var(--status-amber-border)',
+                  color: '#6b3403',
+                  fontSize: 12,
+                  lineHeight: 1.45,
+                }}
+              >
+                {xeroOauthNotice}
+              </div>
+            )}
             {xeroReceipt && (
               <div className="receipt-box">
                 <div>

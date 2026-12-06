@@ -106,7 +106,10 @@ export async function runXeroSandboxPush(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    if (resp.ok) {
+    if (
+      resp.ok &&
+      (resp.headers.get('content-type') ?? '').toLowerCase().includes('application/json')
+    ) {
       const json = (await resp.json()) as {
         mode?: string;
         manualJournalId?: string;
@@ -144,6 +147,64 @@ export async function runXeroSandboxPush(
       'Vercel endpoint /api/xero/journal verified ready for Xero OAuth',
     ],
     timestamp: new Date().toISOString(),
+  };
+}
+
+const SANDBOX_OAUTH_DEMO_MESSAGE =
+  'Sandbox Demo Mode: Xero OAuth endpoint /api/xero/connect activates automatically once XERO_CLIENT_ID is set in Vercel';
+
+/**
+ * Checks whether /api/xero/connect is configured for live Xero OAuth 2.0 redirect
+ * or running in static/sandbox demo mode without Vercel OAuth credentials.
+ */
+export async function checkXeroOAuthConnection(): Promise<{
+  mode: 'live_redirect' | 'sandbox_demo';
+  message: string;
+  redirectUrl?: string;
+}> {
+  try {
+    const resp = await fetch('/api/xero/connect', { redirect: 'manual' });
+
+    if (resp.type === 'opaqueredirect' || resp.redirected) {
+      return {
+        mode: 'live_redirect',
+        message: 'Opening Xero OAuth 2.0 consent screen in a new tab.',
+        redirectUrl: resp.url || '/api/xero/connect',
+      };
+    }
+
+    const contentType = (resp.headers.get('content-type') ?? '').toLowerCase();
+    if (resp.ok && contentType.includes('application/json')) {
+      const json = (await resp.json()) as {
+        mode?: string;
+        message?: string;
+        redirectUrl?: string;
+      };
+      if (json.mode === 'live_redirect' && json.redirectUrl) {
+        return {
+          mode: 'live_redirect',
+          message: json.message ?? 'Opening Xero OAuth 2.0 consent screen in a new tab.',
+          redirectUrl: json.redirectUrl,
+        };
+      }
+      if (json.mode === 'sandbox_not_configured') {
+        return {
+          mode: 'sandbox_demo',
+          message: SANDBOX_OAUTH_DEMO_MESSAGE,
+        };
+      }
+      return {
+        mode: 'sandbox_demo',
+        message: json.message ?? SANDBOX_OAUTH_DEMO_MESSAGE,
+      };
+    }
+  } catch {
+    // Static hosting / offline / network fallback
+  }
+
+  return {
+    mode: 'sandbox_demo',
+    message: SANDBOX_OAUTH_DEMO_MESSAGE,
   };
 }
 
@@ -191,7 +252,10 @@ export async function runHmrcSandboxSubmission(
         ukProperty: hmrcDoc.ukProperty,
       }),
     });
-    if (resp.ok) {
+    if (
+      resp.ok &&
+      (resp.headers.get('content-type') ?? '').toLowerCase().includes('application/json')
+    ) {
       const json = (await resp.json()) as {
         mode?: string;
         correlationId?: string;
